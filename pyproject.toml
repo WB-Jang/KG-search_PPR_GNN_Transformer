@@ -1,0 +1,57 @@
+[tool.poetry]
+name = "kg-search-multilaw-hgt"
+version = "0.1.0"
+description = "멀티 법령 KG 통합 + HGT 기반 Cross-Law 노드 탐색 시스템"
+authors = ["researcher"]
+readme = "CLAUDE.md"
+packages = [
+    { include = "models",   from = "src" },
+    { include = "data",     from = "src" },
+    { include = "training", from = "src" },
+    { include = "inference", from = "src" },
+]
+
+[tool.poetry.dependencies]
+python     = "^3.10"
+torch      = { version = "^2.2.0", source = "pytorch-cu121" }
+numpy      = "^1.26.0"
+pandas     = "^2.2.0"
+scikit-learn = "^1.4.0"
+tqdm       = "^4.66.0"
+networkx   = "^3.3"          # 그래프 구조 분석 (in_degree, betweenness 등)
+
+[tool.poetry.group.dev.dependencies]
+pytest     = "^8.0.0"
+pytest-cov = "^5.0.0"
+ruff       = "^0.4.0"
+ipykernel  = "^6.29.0"
+jupyter    = "^1.0.0"
+rich       = "^13.7.0"
+
+[tool.poetry.group.embed.dependencies]
+FlagEmbedding = "^1.2.0"    # BGE-m3 (scripts/embed_all_laws.py)
+
+[[tool.poetry.source]]
+name     = "pytorch-cu121"
+url      = "https://download.pytorch.org/whl/cu121"
+priority = "explicit"
+
+[[tool.poetry.source]]
+name     = "PyPI"
+priority = "primary"
+
+[build-system]
+requires      = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length    = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts   = "-v --tb=short"

@@ -1,0 +1,17 @@
+# Model checkpoints / embeddings (large binaries, don't belong in git)
+*.pt
+checkpoints/
+checkpoints_*/
+ck_pr_*/
+_leaky_backup/
+_l2_backup/
+
+# Python
+__pycache__/
+*.pyc
+
+# Windows zone-identifier artifacts (copied from WSL/Windows filesystem)
+*Zone.Identifier
+
+# Env / secrets
+.env

@@ -1,0 +1,122 @@
+services:
+
+  # ── Step 1: 법령 Property 보강 (law_id, in_degree 등 CSV에 추가) ──────
+  enrich:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: kg-multilaw:latest
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+    environment:
+      - PYTHONPATH=/app/src:/app
+    command: python scripts/enrich_properties.py
+
+  # ── Step 2: BGE-m3 임베딩 생성 (9개 법령 전체) ──────────────────────
+  embed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: kg-multilaw:latest
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+    environment:
+      - PYTHONPATH=/app/src:/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: python scripts/embed_all_laws.py --batch_size 32
+
+  # ── Step 3: Cross-law 엣지 생성 (FSC 기반) ───────────────────────────
+  build_edges:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: kg-multilaw:latest
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+    environment:
+      - PYTHONPATH=/app/src:/app
+    command: python scripts/build_cross_law_edges.py --threshold 0.6
+
+  # ── Step 4: 통합 그래프 학습 ─────────────────────────────────────────
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: kg-multilaw:latest
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./checkpoints:/app/checkpoints              # Stage 1: HGT
+      - ./checkpoints_stage2:/app/checkpoints_stage2 # Stage 2: QueryEncoder
+    environment:
+      - PYTHONPATH=/app/src:/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: python src/training/train_multilaw.py
+
+  # ── 개발용 인터랙티브 셸 ─────────────────────────────────────────────
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    image: kg-multilaw:dev
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./checkpoints:/app/checkpoints              # Stage 1: HGT
+      - ./checkpoints_stage2:/app/checkpoints_stage2 # Stage 2: QueryEncoder
+    environment:
+      - PYTHONPATH=/app/src:/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    stdin_open: true
+    tty: true
+    command: bash
+
+  # ── Jupyter ──────────────────────────────────────────────────────────
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    image: kg-multilaw:dev
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src
+    ports:
+      - "8888:8888"
+    environment:
+      - PYTHONPATH=/app/src:/app
+    command: >
+      jupyter notebook --ip=0.0.0.0 --port=8888
+        --no-browser --allow-root
+        --NotebookApp.token='' --NotebookApp.password=''
