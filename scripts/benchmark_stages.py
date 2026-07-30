@@ -89,8 +89,11 @@ def encode_texts(texts: list[str], tok, mdl, device: str, batch: int = 32) -> to
 # ── 지표 계산 ─────────────────────────────────────────────────────────────────
 
 def recall_at_k(ranked: list[int], positives: set[int], k: int) -> float:
-    return float(any(r in positives for r in ranked[:k]))
-
+    if not positives:
+        return 0.0
+    # K개 안의 정답 개수 / 전체 정답 개수
+    hits = sum(1 for r in ranked[:k] if r in positives)
+    return float(hits) / len(positives)
 
 def mrr_at_k(ranked: list[int], positives: set[int], k: int) -> float:
     for i, r in enumerate(ranked[:k], 1):
